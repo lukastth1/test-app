@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyForge AI – Generátor testů a kartiček</title>
+  <title>StudyForge AI v2 – Multi-dokument & Gemini Asistent</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -27,20 +28,27 @@
     .preserve-3d { transform-style: preserve-3d; transition: transform 0.6s; }
     .backface-hidden { backface-visibility: hidden; }
     .rotate-y-180 { transform: rotateY(180deg); }
+    .prose-custom h1, .prose-custom h2, .prose-custom h3 { font-weight: 700; margin-top: 1rem; margin-bottom: 0.4rem; }
+    .prose-custom ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose-custom ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose-custom table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.85rem; }
+    .prose-custom th, .prose-custom td { border: 1px solid #334155; padding: 0.45rem 0.6rem; text-align: left; }
+    .prose-custom th { background: rgba(99, 102, 241, 0.15); }
+    .prose-custom svg { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 0.75rem 0; background: #0f172a; padding: 0.5rem; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
 
   <!-- Horní lišta -->
   <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
           SF
         </div>
         <div>
-          <h1 class="font-bold text-lg leading-tight">StudyForge AI</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Shrnutí, testy a kartičky ze školních výpisků</p>
+          <h1 class="font-bold text-lg leading-tight">StudyForge AI <span class="text-xs font-normal text-brand-500">v2</span></h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Multi-dokument • Testy • Kartičky • Gemini Asistent</p>
         </div>
       </div>
 
@@ -49,61 +57,78 @@
           🌓
         </button>
         <button id="openSettings" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition flex items-center gap-1.5">
-          ⚙️ <span class="hidden sm:inline">API Klíč</span>
+          ⚙️ <span class="hidden sm:inline">Gemini API</span>
           <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-500" title="Demo režim"></span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Vstupní karta -->
+    <!-- 1. Zdroje (Multi-upload + text) -->
     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-        <h2 class="text-base font-semibold">1. Vlož výpisky nebo nahraj dokument / fotku</h2>
+        <h2 class="text-base font-semibold">1. Nahraj libovolný počet dokumentů / fotek</h2>
         <span id="modeBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 font-medium w-fit">
           Demo režim (bez API klíče)
         </span>
       </div>
 
-      <!-- Drag & Drop zóna -->
-      <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 text-center cursor-pointer hover:border-brand-500 transition mb-4 bg-slate-50/50 dark:bg-slate-950/50">
-        <input type="file" id="fileInput" accept="image/*,.txt,.md,.pdf" class="hidden" />
+      <!-- Drag & Drop zóna (multiple) -->
+      <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 text-center cursor-pointer hover:border-brand-500 transition mb-3 bg-slate-50/50 dark:bg-slate-950/50">
+        <input type="file" id="fileInput" accept="image/*,.txt,.md,.pdf" multiple class="hidden" />
         <p class="text-sm text-slate-600 dark:text-slate-300">
-          Přetáhni sem <strong>fotku sešitu</strong>, <strong>PDF</strong> nebo <strong>.txt</strong> soubor, anebo <span class="text-brand-600 dark:text-brand-400 underline">vyber ze zařízení</span>.
+          Přetáhni sem <strong>více fotek sešitu, PDF nebo .txt souborů najednou</strong>, anebo <span class="text-brand-600 dark:text-brand-400 underline">vyber ze zařízení</span>.
         </p>
-        <p id="fileNameDisplay" class="text-xs text-brand-600 dark:text-brand-400 font-medium mt-2 hidden"></p>
       </div>
 
-      <!-- Textové pole -->
-      <textarea id="notesInput" rows="5" placeholder="Nebo sem rovnou vlož text výpisků (např. poznámky z biologie, chemie, dějepisu)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-sm focus:ring-2 focus:ring-brand-500 outline-none resize-y"></textarea>
+      <!-- Seznam nahraných souborů -->
+      <div id="fileListContainer" class="flex flex-wrap gap-2 mb-3 hidden"></div>
 
-      <!-- Výběr výstupu -->
+      <!-- Textové pole -->
+      <textarea id="notesInput" rows="4" placeholder="Volitelně sem přidej další text výpisků nebo poznámek..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-sm focus:ring-2 focus:ring-brand-500 outline-none resize-y"></textarea>
+
+      <!-- Výběr režimu -->
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2" id="outputTypeSelector">
           <button data-type="summary" class="type-btn active px-3.5 py-2 rounded-xl text-sm font-medium border border-brand-600 bg-brand-600 text-white transition">📝 Shrnutí</button>
           <button data-type="mcq" class="type-btn px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✅ ABCD Kvíz</button>
           <button data-type="open" class="type-btn px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✍️ Otevřené otázky</button>
           <button data-type="flashcards" class="type-btn px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">🃏 Kartičky</button>
+          <button data-type="chat" class="type-btn px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">💬 Gemini Asistent</button>
         </div>
 
         <button id="generateBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
-          <span>Vygenerovat</span> ✨
+          <span>Spustit</span> ✨
         </button>
+      </div>
+
+      <!-- Pole pro vlastní příkaz (zobrazí se u Gemini Asistenta) -->
+      <div id="chatPromptBox" class="hidden mt-4 p-3 rounded-xl bg-brand-50/70 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800/50">
+        <label class="block text-xs font-semibold text-brand-700 dark:text-brand-300 mb-1.5">Přímý příkaz pro Gemini (pracuje se všemi nahranými dokumenty):</label>
+        <input type="text" id="customPromptInput" placeholder="Např. Vygeneruj mi přibližnou SVG mapu nebo myšlenkovou mapu k těmto výpiskům..." class="w-full rounded-lg border border-brand-300 dark:border-brand-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" class="quick-prompt text-xs px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">🗺️ Vygeneruj SVG myšlenkovou mapu</button>
+          <button type="button" class="quick-prompt text-xs px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">📊 Srovnej dokumenty do tabulky</button>
+          <button type="button" class="quick-prompt text-xs px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">⚡ Rychlý tahák na 10 řádků</button>
+        </div>
       </div>
     </section>
 
     <!-- Načítání -->
     <div id="loadingBox" class="hidden text-center py-10">
       <div class="inline-block w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <p class="text-sm text-slate-500 dark:text-slate-400">Zpracovávám výpisky a připravuji studijní materiál…</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Gemini zpracovává všechny tvoje zdroje…</p>
     </div>
 
     <!-- Výsledek -->
     <section id="resultSection" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
-      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-        <h2 id="resultTitle" class="text-base font-semibold">Výsledek</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="resultTitle" class="text-base font-semibold">Výsledek</h2>
+          <p id="scoreBadge" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium hidden mt-0.5"></p>
+        </div>
         <button id="saveHistoryBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition">
           💾 Uložit do historie
         </button>
@@ -112,7 +137,7 @@
     </section>
 
     <!-- Historie -->
-    <section id="historySection" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-base font-semibold">Uložená historie</h2>
         <button id="clearHistoryBtn" class="text-xs text-rose-500 hover:underline">Smazat vše</button>
@@ -129,7 +154,7 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <h3 class="font-bold text-lg mb-1">Nastavení Gemini API klíče</h3>
       <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-        Klíč se ukládá <strong>pouze v tomto prohlížeči</strong> (`localStorage`). Na GitHub se nikdy neodesílá. Bez klíče aplikace běží v demo režimu.
+        Klíč se ukládá <strong>pouze v tomto prohlížeči</strong> (`localStorage`). Na GitHub se nikdy neodesílá.
       </p>
       <label class="block text-xs font-medium mb-1">Gemini API klíč (z Google AI Studio)</label>
       <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm mb-4 outline-none focus:ring-2 focus:ring-brand-500" />
@@ -143,8 +168,7 @@
   <script>
     // Stav aplikace
     let selectedType = 'summary';
-    let uploadedFileBase64 = null;
-    let uploadedFileMime = null;
+    let uploadedFiles = []; // [{ id, name, type: 'text'|'binary', content/base64, mime }]
     let lastGeneratedData = null;
 
     // Elementy
@@ -158,23 +182,22 @@
     const modeBadge = document.getElementById('modeBadge');
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
-    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const fileListContainer = document.getElementById('fileListContainer');
     const notesInput = document.getElementById('notesInput');
+    const chatPromptBox = document.getElementById('chatPromptBox');
+    const customPromptInput = document.getElementById('customPromptInput');
     const generateBtn = document.getElementById('generateBtn');
     const loadingBox = document.getElementById('loadingBox');
     const resultSection = document.getElementById('resultSection');
     const resultTitle = document.getElementById('resultTitle');
+    const scoreBadge = document.getElementById('scoreBadge');
     const resultContainer = document.getElementById('resultContainer');
     const saveHistoryBtn = document.getElementById('saveHistoryBtn');
     const historyList = document.getElementById('historyList');
     const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
-    // Přepínání tématu
-    themeToggle.addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
-    });
+    themeToggle.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
 
-    // API Klíč management
     function updateApiStatus() {
       const key = localStorage.getItem('studyforge_gemini_key');
       if (key) {
@@ -202,7 +225,7 @@
       settingsModal.classList.add('hidden');
     });
 
-    // Výběr typu generování
+    // Přepínání režimů
     document.querySelectorAll('.type-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.type-btn').forEach(b => {
@@ -210,54 +233,90 @@
         });
         btn.className = 'type-btn active px-3.5 py-2 rounded-xl text-sm font-medium border border-brand-600 bg-brand-600 text-white transition';
         selectedType = btn.dataset.type;
+        chatPromptBox.classList.toggle('hidden', selectedType !== 'chat');
       });
     });
 
-    // Nahrávání souboru (Drag & Drop + klik)
+    // Rychlé prompty pro Gemini Asistenta
+    document.querySelectorAll('.quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        customPromptInput.value = btn.textContent.replace(/^[^\s]+\s/, '').trim();
+        customPromptInput.focus();
+      });
+    });
+
+    // Multi-file upload
     dropZone.addEventListener('click', () => fileInput.click());
     dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-brand-500'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-brand-500'));
     dropZone.addEventListener('drop', e => {
       e.preventDefault();
       dropZone.classList.remove('border-brand-500');
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
     });
     fileInput.addEventListener('change', e => {
-      if (e.target.files.length) handleFile(e.target.files[0]);
+      if (e.target.files.length) handleFiles(e.target.files);
+      fileInput.value = '';
     });
 
-    function handleFile(file) {
-      fileNameDisplay.textContent = `Vybraný soubor: ${file.name}`;
-      fileNameDisplay.classList.remove('hidden');
-
-      if (file.type.startsWith('text/') || file.name.endsWith('.md')) {
-        const reader = new FileReader();
-        reader.onload = e => { notesInput.value = e.target.result; };
-        reader.readAsText(file);
-        uploadedFileBase64 = null;
-        uploadedFileMime = null;
-      } else {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const base64 = e.target.result.split(',')[1];
-          uploadedFileBase64 = base64;
-          uploadedFileMime = file.type || 'application/pdf';
-        };
-        reader.readAsDataURL(file);
-      }
+    function handleFiles(fileList) {
+      Array.from(fileList).forEach(file => {
+        const id = Date.now() + Math.random().toString(36).slice(2, 7);
+        if (file.type.startsWith('text/') || file.name.endsWith('.md')) {
+          const reader = new FileReader();
+          reader.onload = e => {
+            uploadedFiles.push({ id, name: file.name, kind: 'text', content: e.target.result });
+            renderFileList();
+          };
+          reader.readAsText(file);
+        } else {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const base64 = e.target.result.split(',')[1];
+            uploadedFiles.push({ id, name: file.name, kind: 'binary', base64, mime: file.type || 'application/pdf' });
+            renderFileList();
+          };
+          reader.readAsDataURL(file);
+        }
+      });
     }
 
-    // Demo data pro okamžité vyzkoušení
+    function renderFileList() {
+      if (!uploadedFiles.length) {
+        fileListContainer.classList.add('hidden');
+        fileListContainer.innerHTML = '';
+        return;
+      }
+      fileListContainer.classList.remove('hidden');
+      fileListContainer.innerHTML = '';
+      uploadedFiles.forEach(f => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800';
+        chip.innerHTML = `📄 ${f.name} <button class="hover:text-rose-500 font-bold ml-1" data-id="${f.id}">×</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          uploadedFiles = uploadedFiles.filter(item => item.id !== f.id);
+          renderFileList();
+        });
+        fileListContainer.appendChild(chip);
+      });
+    }
+
+    // Demo data
     function getDemoData(type) {
+      if (type === 'chat') {
+        return {
+          title: 'Gemini Asistent – Ukázková mapa (Demo)',
+          markdown: `Tady máš přibližné **SVG schéma** toho, jak funguje zpracování tvých dokumentů v StudyForge AI:\n\n<svg viewBox="0 0 600 180" xmlns="http://www.w3.org/2000/svg">\n  <rect x="20" y="55" width="130" height="70" rx="12" fill="#4f46e5"/>\n  <text x="85" y="95" fill="white" font-size="14" font-family="sans-serif" text-anchor="middle">Dokumenty / Fotky</text>\n  <line x1="150" y1="90" x2="225" y2="90" stroke="#94a3b8" stroke-width="3"/>\n  <rect x="225" y="55" width="150" height="70" rx="12" fill="#7c3aed"/>\n  <text x="300" y="95" fill="white" font-size="14" font-family="sans-serif" text-anchor="middle">Gemini 2.0 Flash</text>\n  <line x1="375" y1="90" x2="450" y2="90" stroke="#94a3b8" stroke-width="3"/>\n  <rect x="450" y="25" width="130" height="40" rx="8" fill="#059669"/>\n  <text x="515" y="50" fill="white" font-size="12" font-family="sans-serif" text-anchor="middle">Kvízy & Kartičky</text>\n  <rect x="450" y="75" width="130" height="40" rx="8" fill="#0284c7"/>\n  <text x="515" y="100" fill="white" font-size="12" font-family="sans-serif" text-anchor="middle">Shrnutí & Tabulky</text>\n  <rect x="450" y="125" width="130" height="40" rx="8" fill="#d97706"/>\n  <text x="515" y="150" fill="white" font-size="12" font-family="sans-serif" text-anchor="middle">SVG Mapy / Schémata</text>\n</svg>\n\nPo vložení vlastního API klíče můžeš napsat cokoliv a Gemini ti vygeneruje reálnou mapu, tabulku nebo tahák přímo z tvých souborů.`
+        };
+      }
       if (type === 'summary') {
         return {
           title: 'Shrnutí: Buněčná biologie (Demo)',
           points: [
             'Buňka je základní stavební a funkční jednotkou všech živých organismů.',
-            'Prokaryotická buňka (např. bakterie) nemá pravé jádro ani membránové organely.',
-            'Eukaryotická buňka (rostliny, živočichové, houby) má jádro ohraničené jadernou membránou.',
-            'Mitochondrie jsou energetickým centrem buňky – probíhá zde buněčné dýchání a tvorba ATP.',
-            'Ribozomy zajišťují syntézu bílkovin (proteosyntézu).'
+            'Prokaryotická buňka nemá pravé jádro ani membránové organely.',
+            'Eukaryotická buňka má jádro ohraničené jadernou membránou.',
+            'Mitochondrie jsou energetickým centrem buňky (tvorba ATP).'
           ]
         };
       }
@@ -265,18 +324,8 @@
         return {
           title: 'ABCD Kvíz (Demo)',
           questions: [
-            {
-              q: 'Která organela je zodpovědná za tvorbu energie (ATP)?',
-              options: ['Ribozom', 'Mitochondrie', 'Lyzozom', 'Vakuola'],
-              answer: 1,
-              explanation: 'Mitochondrie slouží k buněčnému dýchání a produkci ATP.'
-            },
-            {
-              q: 'Co chybí prokaryotické buňce?',
-              options: ['Plazmatická membrána', 'Cytoplazma', 'Pravé jádro s membránou', 'Ribozomy'],
-              answer: 2,
-              explanation: 'Prokaryota mají DNA volně v cytoplazmě (nukleoid), nemají jadernou membránu.'
-            }
+            { q: 'Která organela vyrábí energii (ATP)?', options: ['Ribozom', 'Mitochondrie', 'Lyzozom', 'Vakuola'], answer: 1, explanation: 'Mitochondrie zajišťují buněčné dýchání.' },
+            { q: 'Co chybí prokaryotické buňce?', options: ['Plazmatická membrána', 'Cytoplazma', 'Pravé jádro s membránou', 'Ribozomy'], answer: 2, explanation: 'DNA je uložena volně v cytoplazmě.' }
           ]
         };
       }
@@ -284,14 +333,7 @@
         return {
           title: 'Otevřené otázky (Demo)',
           questions: [
-            {
-              q: 'Vysvětli rozdíl mezi rostlinnou a živočišnou buňkou.',
-              sampleAnswer: 'Rostlinná buňka navíc obsahuje buněčnou stěnu z celulózy, chloroplasty pro fotosyntézu a velkou centrální vakuolu.'
-            },
-            {
-              q: 'Jakou hlavní funkci plní ribozomy?',
-              sampleAnswer: 'Zajišťují syntézu bílkovin (proteosyntézu) na základě genetické informace z mRNA.'
-            }
+            { q: 'Vysvětli rozdíl mezi rostlinnou a živočišnou buňkou.', sampleAnswer: 'Rostlinná má navíc buněčnou stěnu, chloroplasty a velkou vakuolu.' }
           ]
         };
       }
@@ -299,198 +341,6 @@
         title: 'Otočné kartičky (Demo)',
         cards: [
           { front: 'Mitochondrie', back: 'Energetické centrum buňky – vyrábí ATP.' },
-          { front: 'Chloroplast', back: 'Organela rostlinných buněk, ve které probíhá fotosyntéza.' },
-          { front: 'Prokaryota', back: 'Jednoduché organismy bez pravého jádra (např. bakterie).' }
+          { front: 'Chloroplast', back: 'Místo fotosyntézy v rostlinné buňce.' },
+          { front: 'Ribozom', back: 'Syntéza bílkovin (proteosyntéza).' }
         ]
-      };
-    }
-
-    // Volání Gemini API
-    async function callGemini(apiKey, type, text, fileBase64, fileMime) {
-      const promptMap = {
-        summary: 'Vytvoř přehledné české shrnutí dodaných výpisků. Vrať POUZE čistý JSON ve formátu: {"title":"Krátký název","points":["bod 1","bod 2",...]}',
-        mcq: 'Vytvoř 4 české ABCD otázky k dodaným výpiskům. Vrať POUZE čistý JSON ve formátu: {"title":"Název kvízu","questions":[{"q":"otázka","options":["A","B","C","D"],"answer":0,"explanation":"vysvětlení"}]} (answer je index 0 až 3).',
-        open: 'Vytvoř 3 otevřené otázky s vzorovou odpovědí v češtině. Vrať POUZE čistý JSON ve formátu: {"title":"Otevřené otázky","questions":[{"q":"otázka","sampleAnswer":"vzorová odpověď"}]}',
-        flashcards: 'Vytvoř 5 učících kartiček (flashcards) v češtině. Vrať POUZE čistý JSON ve formátu: {"title":"Sada kartiček","cards":[{"front":"pojem/otázka","back":"vysvětlení/odpověď"}]}'
-      };
-
-      const parts = [{ text: promptMap[type] + (text ? `\n\nText výpisků:\n${text}` : '') }];
-      if (fileBase64 && fileMime) {
-        parts.push({ inline_data: { mime_type: fileMime, data: fileBase64 } });
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-
-      if (!res.ok) throw new Error('Chyba při komunikaci s Gemini API. Zkontroluj API klíč.');
-      const json = await res.json();
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return JSON.parse(rawText);
-    }
-
-    // Generování
-    generateBtn.addEventListener('click', async () => {
-      const apiKey = localStorage.getItem('studyforge_gemini_key');
-      const text = notesInput.value.trim();
-
-      resultSection.classList.add('hidden');
-      loadingBox.classList.remove('hidden');
-
-      try {
-        let data;
-        if (apiKey && (text || uploadedFileBase64)) {
-          data = await callGemini(apiKey, selectedType, text, uploadedFileBase64, uploadedFileMime);
-        } else {
-          await new Promise(r => setTimeout(r, 600));
-          data = getDemoData(selectedType);
-        }
-        lastGeneratedData = { type: selectedType, data, date: new Date().toLocaleString('cs-CZ') };
-        renderResult(selectedType, data);
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        loadingBox.classList.add('hidden');
-      }
-    });
-
-    // Vykreslení výsledků
-    function renderResult(type, data) {
-      resultTitle.textContent = data.title || 'Výsledek';
-      resultContainer.innerHTML = '';
-
-      if (type === 'summary') {
-        const ul = document.createElement('ul');
-        ul.className = 'space-y-2.5 list-disc pl-5 text-sm leading-relaxed';
-        (data.points || []).forEach(p => {
-          const li = document.createElement('li');
-          li.textContent = p;
-          ul.appendChild(li);
-        });
-        resultContainer.appendChild(ul);
-      }
-
-      if (type === 'mcq') {
-        (data.questions || []).forEach((item, idx) => {
-          const card = document.createElement('div');
-          card.className = 'mb-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50';
-          card.innerHTML = `<p class="font-medium text-sm mb-3">${idx + 1}. ${item.q}</p>`;
-          const grid = document.createElement('div');
-          grid.className = 'grid sm:grid-cols-2 gap-2';
-          const feedback = document.createElement('p');
-          feedback.className = 'text-xs mt-2.5 hidden font-medium';
-
-          item.options.forEach((opt, optIdx) => {
-            const btn = document.createElement('button');
-            btn.className = 'text-left text-sm px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 transition';
-            btn.textContent = `${String.fromCharCode(65 + optIdx)}) ${opt}`;
-            btn.addEventListener('click', () => {
-              grid.querySelectorAll('button').forEach(b => b.disabled = true);
-              if (optIdx === item.answer) {
-                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-900/30', 'text-emerald-700', 'dark:text-emerald-300');
-                feedback.textContent = `Správně! ${item.explanation || ''}`;
-                feedback.className = 'text-xs mt-2.5 text-emerald-600 dark:text-emerald-400 font-medium';
-              } else {
-                btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-900/30', 'text-rose-700', 'dark:text-rose-300');
-                feedback.textContent = `Špatně. Správná odpověď: ${item.options[item.answer]}. ${item.explanation || ''}`;
-                feedback.className = 'text-xs mt-2.5 text-rose-600 dark:text-rose-400 font-medium';
-              }
-              feedback.classList.remove('hidden');
-            });
-            grid.appendChild(btn);
-          });
-          card.appendChild(grid);
-          card.appendChild(feedback);
-          resultContainer.appendChild(card);
-        });
-      }
-
-      if (type === 'open') {
-        (data.questions || []).forEach((item, idx) => {
-          const card = document.createElement('div');
-          card.className = 'mb-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50';
-          card.innerHTML = `
-            <p class="font-medium text-sm mb-2">${idx + 1}. ${item.q}</p>
-            <textarea rows="2" placeholder="Napiš svou odpověď..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-sm mb-2 outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-            <button class="reveal-btn text-xs px-3 py-1.5 rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-700 transition">Zobrazit vzorovou odpověď</button>
-            <p class="sample-ans hidden mt-2 text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 p-2.5 rounded-lg">${item.sampleAnswer}</p>
-          `;
-          card.querySelector('.reveal-btn').addEventListener('click', () => {
-            card.querySelector('.sample-ans').classList.toggle('hidden');
-          });
-          resultContainer.appendChild(card);
-        });
-      }
-
-      if (type === 'flashcards') {
-        const grid = document.createElement('div');
-        grid.className = 'grid sm:grid-cols-2 lg:grid-cols-3 gap-4';
-        (data.cards || []).forEach(c => {
-          const wrap = document.createElement('div');
-          wrap.className = 'perspective h-40 cursor-pointer';
-          wrap.innerHTML = `
-            <div class="preserve-3d relative w-full h-full">
-              <div class="backface-hidden absolute inset-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-4 flex items-center justify-center text-center font-semibold text-sm shadow-sm">
-                ${c.front}
-              </div>
-              <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-xl border border-brand-500 bg-brand-600 text-white p-4 flex items-center justify-center text-center text-sm shadow-sm">
-                ${c.back}
-              </div>
-            </div>
-          `;
-          wrap.addEventListener('click', () => {
-            wrap.querySelector('.preserve-3d').classList.toggle('rotate-y-180');
-          });
-          grid.appendChild(wrap);
-        });
-        resultContainer.appendChild(grid);
-      }
-
-      resultSection.classList.remove('hidden');
-    }
-
-    // Historie (localStorage)
-    function loadHistory() {
-      const items = JSON.parse(localStorage.getItem('studyforge_history') || '[]');
-      if (!items.length) {
-        historyList.innerHTML = 'Zatím nemáš nic uložené.';
-        return;
-      }
-      historyList.innerHTML = '';
-      items.forEach((item, idx) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-950 transition cursor-pointer';
-        row.innerHTML = `
-          <div>
-            <p class="font-medium text-slate-800 dark:text-slate-200 text-sm">${item.data.title}</p>
-            <p class="text-xs text-slate-500">${item.date}</p>
-          </div>
-          <span class="text-xs text-brand-600 dark:text-brand-400 font-medium">Otevřít</span>
-        `;
-        row.addEventListener('click', () => renderResult(item.type, item.data));
-        historyList.appendChild(row);
-      });
-    }
-    loadHistory();
-
-    saveHistoryBtn.addEventListener('click', () => {
-      if (!lastGeneratedData) return;
-      const items = JSON.parse(localStorage.getItem('studyforge_history') || '[]');
-      items.unshift(lastGeneratedData);
-      localStorage.setItem('studyforge_history', JSON.stringify(items.slice(0, 20)));
-      loadHistory();
-    });
-
-    clearHistoryBtn.addEventListener('click', () => {
-      localStorage.removeItem('studyforge_history');
-      loadHistory();
-    });
-  </script>
-</body>
-</html>
